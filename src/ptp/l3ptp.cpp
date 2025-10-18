@@ -18,14 +18,14 @@ void l3PTP::initSockets()
     eventSocket = new qindesign::network::EthernetUDP;
     generalSocket = new qindesign::network::EthernetUDP;
 
-    eventSocket->beginMulticast(adr, eventPort, true);
-    generalSocket->beginMulticast(adr, generalPort, true);
+    eventSocket->beginMulticastWithReuse(adr, eventPort);
+    generalSocket->beginMulticastWithReuse(adr, generalPort);
 
     if(p2p){
         pEventSocket = new qindesign::network::EthernetUDP;
         pGeneralSocket = new qindesign::network::EthernetUDP;
-        pEventSocket->beginMulticast(pAdr, eventPort, true);
-        pGeneralSocket->beginMulticast(pAdr, generalPort, true);
+        pEventSocket->beginMulticastWithReuse(pAdr, eventPort);
+        pGeneralSocket->beginMulticastWithReuse(pAdr, generalPort);
     }
 }
 

@@ -4,7 +4,7 @@
 byte mac[6];
 IPAddress staticIP{192, 168, 0, 210};
 IPAddress subnetMask{255, 255, 255, 0};
-IPAddress gateway{192, 168, 0, 6};
+IPAddress gateway{192, 168, 0, 1};
 
 bool p2p=false;
 bool master=false;

@@ -1,5 +1,6 @@
-#include <QNEthernet.h>
+#if 0
 
+#include <QNEthernet.h>
 #include "l2ptp.h"
 
 using namespace qindesign::network;
@@ -19,30 +20,30 @@ void l2PTP::initSockets()
     mac[3] = 0x00;
     mac[4] = 0x00;
     mac[5] = 0x0e;
-    qindesign::network::Ethernet.setMACAddressAllowed(mac, true);
+    Ethernet.setMACAddressAllowed(mac, true);
     mac[0] = 0x01;
     mac[1] = 0x1b;
     mac[2] = 0x19;
     mac[3] = 0x00;
     mac[4] = 0x00;
     mac[5] = 0x00;
-    qindesign::network::Ethernet.setMACAddressAllowed(mac, true);
+    Ethernet.setMACAddressAllowed(mac, true);
 
 }
 
 void l2PTP::updateSockets()
 {
-    const int bufferSize = qindesign::network::EthernetFrame.parseFrame();
+    const int bufferSize = EthernetFrameClass.parseFrame();
     if (bufferSize <= 0)
     {
         return;
     }
 
-    uint8_t buf[bufferSize];
+    uint8_t *buf = new uint8_t[bufferSize];
     //Serial.printf("BufferSize:%d\n",bufferSize);
-    const int frameSize = qindesign::network::EthernetFrame.read(buf, bufferSize);
+    const int frameSize = EthernetFrameClass.read(buf, bufferSize);
 
-    if (frameSize < qindesign::network::EthernetFrame.minFrameLen() - 4)
+    if (frameSize < EthernetFrameClass.minFrameLen() - 4)
     {
         //Serial.printf("SHORT Frame[%d]: \n", frameSize);
         return;
@@ -52,11 +53,12 @@ void l2PTP::updateSockets()
     const uint16_t type = (uint16_t{buf[12]} << 8) | buf[13];
 
     if(type != 0x88f7){
+        delete[] buf;
         return;
     }
 
     timespec recv_ts;
-    EthernetFrame.timestamp(recv_ts);
+    EthernetFrameClass.timestamp(recv_ts);
 
     const int payloadStart = 14;
     const int payloadSize = frameSize - payloadStart;
@@ -71,12 +73,13 @@ void l2PTP::updateSockets()
     Serial.printf("\n");*/
 
     parsePTPMessage(payloadBuf, payloadSize, recv_ts);
+    delete[] buf;
 }
 
 void l2PTP::sendPTPMessage(const uint8_t *buf, int size, bool generalMessage)
 {
     uint8_t srcmac[6];
-    qindesign::network::Ethernet.macAddress(srcmac);
+    Ethernet.macAddress(srcmac);
     uint8_t dstmac[6];
     dstmac[0] = 0x01;
     dstmac[1] = 0x80;
@@ -85,17 +88,19 @@ void l2PTP::sendPTPMessage(const uint8_t *buf, int size, bool generalMessage)
     dstmac[4] = 0x00;
     dstmac[5] = 0x0e;
 
-    qindesign::network::EthernetFrame.beginFrame(dstmac,srcmac,(uint16_t)0x88f7);
-    int w=qindesign::network::EthernetFrame.write(buf,size);
+    EthernetFrameClass.beginFrame(dstmac,srcmac,(uint16_t)0x88f7);
+    int w=EthernetFrameClass.write(buf,size);
     const int fill = 46-w;
     if(fill>0){
         uint8_t buf0[fill] = {0};
-        w+=qindesign::network::EthernetFrame.write(buf0,fill);
+        w+=EthernetFrameClass.write(buf0,fill);
     }
-    bool sent=qindesign::network::EthernetFrame.endFrame();
+    bool sent=EthernetFrameClass.endFrame();
     /*if(sent){
         Serial.printf("Sent %d\n",w);
     }else{
         Serial.printf("Sent failed %d\n",w);
     }*/
 }
+
+#endif
